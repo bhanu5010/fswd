@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if member else 'Add' }} Family Member{% endblock %}
+{% block page_title %}{{ 'Edit Member' if member else 'Add Family Member' }}{% endblock %}
+{% block page_sub %}{{ member.name if member else 'Fill in health profile details below' }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-lg-8">
+    <div class="hm-card">
+      <div class="card-header-custom">
+        <span class="card-title-sm">
+          <i class="fa-solid fa-{{ 'pen' if member else 'user-plus' }} me-2 text-blue"></i>
+          {{ 'Update' if member else 'New' }} Family Member Profile
+        </span>
+        <a href="{{ url_for('family') }}" class="btn btn-sm btn-outline-secondary">
+          <i class="fa-solid fa-arrow-left me-1"></i>Back
+        </a>
+      </div>
+
+      <form method="POST" action="{{ url_for('family_edit', mid=member.id) if member else url_for('family_add') }}" class="p-4">
+
+        <!-- Basic Info -->
+        <h6 class="fw-700 mb-3" style="color:var(--blue);font-size:13px;text-transform:uppercase;letter-spacing:.7px">
+          <i class="fa-solid fa-person me-2"></i>Basic Information
+        </h6>
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <label class="form-label">Full Name *</label>
+            <input type="text" name="name" class="form-control" required
+                   value="{{ member.name if member else '' }}" placeholder="e.g. Priya Chaudhary">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Relationship *</label>
+            <select name="relationship" class="form-select" required>
+              <option value="">Select…</option>
+              {% for rel in ['Self','Spouse','Son','Daughter','Mother','Father','Brother','Sister','Grandfather','Grandmother','Other'] %}
+              <option value="{{ rel }}" {{ 'selected' if member and member.relationship == rel else '' }}>{{ rel }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Date of Birth</label>
+            <input type="date" name="dob" class="form-control"
+                   value="{{ member.dob.strftime('%Y-%m-%d') if member and member.dob else '' }}">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Blood Group</label>
+            <select name="blood_group" class="form-select">
+              <option value="">Select…</option>
+              {% for bg in ['A+','A-','B+','B-','AB+','AB-','O+','O-'] %}
+              <option value="{{ bg }}" {{ 'selected' if member and member.blood_group == bg else '' }}>{{ bg }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Health Status</label>
+            <select name="health_status" class="form-select">
+              {% for st in ['Excellent','Good','Fair','Critical'] %}
+              <option value="{{ st }}" {{ 'selected' if member and member.health_status == st else '' }}>{{ st }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Physical -->
+        <h6 class="fw-700 mb-3" style="color:var(--blue);font-size:13px;text-transform:uppercase;letter-spacing:.7px">
+          <i class="fa-solid fa-weight-scale me-2"></i>Physical Measurements
+        </h6>
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <label class="form-label">Height (cm)</label>
+            <input type="number" step="0.1" name="height_cm" class="form-control" placeholder="e.g. 165.0"
+                   value="{{ member.height_cm if member else '' }}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Weight (kg)</label>
+            <input type="number" step="0.1" name="weight_kg" class="form-control" placeholder="e.g. 60.0"
+                   value="{{ member.weight_kg if member else '' }}">
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Vitals -->
+        <h6 class="fw-700 mb-3" style="color:var(--blue);font-size:13px;text-transform:uppercase;letter-spacing:.7px">
+          <i class="fa-solid fa-heart-pulse me-2"></i>Current Vitals
+        </h6>
+        <div class="row g-3 mb-4">
+          <div class="col-md-3">
+            <label class="form-label">Heart Rate (bpm)</label>
+            <input type="number" name="heart_rate" class="form-control" placeholder="72"
+                   value="{{ member.heart_rate if member else '72' }}">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Blood Pressure</label>
+            <input type="text" name="blood_pressure" class="form-control" placeholder="120/80"
+                   value="{{ member.blood_pressure if member else '120/80' }}">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">SpO₂ (%)</label>
+            <input type="number" name="spo2" class="form-control" min="0" max="100" placeholder="98"
+                   value="{{ member.spo2 if member else '98' }}">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Temperature (°F)</label>
+            <input type="number" step="0.1" name="temperature" class="form-control" placeholder="98.6"
+                   value="{{ member.temperature if member else '98.6' }}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Last Checkup Date</label>
+            <input type="date" name="last_checkup" class="form-control"
+                   value="{{ member.last_checkup.strftime('%Y-%m-%d') if member and member.last_checkup else '' }}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Known Conditions <span class="text-muted fw-400">(comma-separated)</span></label>
+            <input type="text" name="conditions" class="form-control" placeholder="e.g. Diabetes, Hypertension"
+                   value="{{ member.conditions if member else '' }}">
+          </div>
+        </div>
+
+        <div class="d-flex gap-2 justify-content-end">
+          <a href="{{ url_for('family') }}" class="btn btn-outline-secondary">Cancel</a>
+          <button type="submit" class="btn btn-primary px-4">
+            <i class="fa-solid fa-{{ 'floppy-disk' if member else 'plus' }} me-2"></i>
+            {{ 'Update Member' if member else 'Add Member' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

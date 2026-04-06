@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}HealthMonitor{% endblock %} — FamilyCare AI</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
+
+  <!-- Bootstrap 5 call kiya hai css ke templates ke liye -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Font Awesome 6 -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+  <!-- ye chart ka src call kiya hai Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<!-- ye slide bar ke liye hai -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">
+      <i class="fa-solid fa-heart-pulse"></i>
+    </div>
+    <div class="brand-text">
+      <span class="brand-name">FamilyCare</span>
+      <span class="brand-sub">AI Health Monitor</span>
+    </div>
+  </div>
+
+  <div class="sidebar-divider"></div>
+
+  <ul class="sidebar-nav">
+    <li class="nav-label">MAIN MENU</li>
+
+    <li class="nav-item {% if request.endpoint == 'dashboard' %}active{% endif %}">
+      <a href="{{ url_for('dashboard') }}" class="nav-link-item">
+        <i class="fa-solid fa-gauge-high nav-icon"></i>
+        <span>Dashboard</span>
+      </a>
+    </li>
+
+    <li class="nav-item {% if 'family' in request.endpoint %}active{% endif %}">
+      <a href="{{ url_for('family') }}" class="nav-link-item">
+        <i class="fa-solid fa-people-roof nav-icon"></i>
+        <span>Family</span>
+      </a>
+    </li>
+
+    <li class="nav-item {% if request.endpoint == 'camera' %}active{% endif %}">
+      <a href="{{ url_for('camera') }}" class="nav-link-item">
+        <i class="fa-solid fa-camera nav-icon"></i>
+        <span>Camera</span>
+      </a>
+    </li>
+
+    <li class="nav-item {% if request.endpoint == 'reports' %}active{% endif %}">
+      <a href="{{ url_for('reports') }}" class="nav-link-item">
+        <i class="fa-solid fa-file-medical nav-icon"></i>
+        <span>Reports</span>
+      </a>
+    </li>
+
+    <li class="nav-item {% if request.endpoint == 'insights' %}active{% endif %}">
+      <a href="{{ url_for('insights') }}" class="nav-link-item">
+        <i class="fa-solid fa-brain nav-icon"></i>
+        <span>AI Insights</span>
+        <span class="nav-badge">AI</span>
+      </a>
+    </li>
+
+    <li class="sidebar-divider mt-2"></li>
+    <li class="nav-label">ACCOUNT</li>
+
+    <li class="nav-item {% if request.endpoint == 'profile' %}active{% endif %}">
+      <a href="{{ url_for('profile') }}" class="nav-link-item">
+        <i class="fa-solid fa-circle-user nav-icon"></i>
+        <span>Profile</span>
+      </a>
+    </li>
+  </ul>
+
+  <div class="sidebar-footer">
+    <div class="health-status-pill">
+      <span class="pulse-dot"></span>
+      <span>System Active</span>
+    </div>
+  </div>
+</nav>
+
+<!-- ye sab main hai -->
+<div class="main-wrapper" id="mainWrapper">
+
+  <!-- upar wala navigation bar -->
+  <header class="top-navbar">
+    <div class="navbar-left">
+      <button class="sidebar-toggle" id="sidebarToggle" title="Toggle Sidebar">
+        <i class="fa-solid fa-bars"></i>
+      </button>
+      <div class="page-breadcrumb">
+        <h5 class="page-title">{% block page_title %}Dashboard{% endblock %}</h5>
+        <p class="page-sub">{% block page_sub %}Welcome back, Bhanu{% endblock %}</p>
+      </div>
+    </div>
+
+    <div class="navbar-right">
+      <!-- abhi ye pura nhi hai  -->
+      <div class="search-box d-none d-md-flex">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" placeholder="Search patients, reports…" />
+      </div>
+
+      <!--ye bhi abhi pura nhi hua bsss ahbi in app notification in hai -->
+      <div class="dropdown">
+        <button class="nav-icon-btn position-relative" data-bs-toggle="dropdown">
+          <i class="fa-solid fa-bell"></i>
+          {% if alert_count > 0 %}
+          <span class="badge-dot">{{ alert_count }}</span>
+          {% endif %}
+        </button>
+        <div class="dropdown-menu dropdown-menu-end notif-dropdown shadow-lg">
+          <div class="notif-header">
+            <span>Notifications</span>
+            <a href="{{ url_for('mark_alerts_read') }}" class="mark-read-link">Mark all read</a>
+          </div>
+          {% block notifications %}
+          <div class="notif-item">
+            <i class="fa-solid fa-circle-info text-info"></i>
+            <div>
+              <p>Family health alerts pending review</p>
+              <small>Just now</small>
+            </div>
+          </div>
+          {% endblock %}
+          <div class="notif-footer">
+            <a href="{{ url_for('dashboard') }}">View all alerts →</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- ye pura hai profile ka hai ye  -->
+      <div class="dropdown">
+        <button class="nav-avatar" data-bs-toggle="dropdown">
+          <div class="avatar-circle">AS</div>
+          <span class="d-none d-lg-block">Bhanu Chaudhary</span>
+          <i class="fa-solid fa-chevron-down ms-1 small"></i>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end shadow">
+          <li><a class="dropdown-item" href="{{ url_for('profile') }}"><i class="fa-regular fa-user me-2"></i>Profile</a></li>
+          <li><a class="dropdown-item" href="{{ url_for('reports') }}"><i class="fa-regular fa-file me-2"></i>My Reports</a></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><a class="dropdown-item text-danger" href="#"><i class="fa-solid fa-right-from-bracket me-2"></i>Logout</a></li>
+        </ul>
+      </div>
+    </div>
+  </header>
+
+  <!-- emergency mag ke liye hai ye  -->
+  <div class="flash-container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for cat, msg in messages %}
+        <div class="alert alert-{{ cat }} alert-dismissible fade show flash-alert" role="alert">
+          <i class="fa-solid {% if cat == 'success' %}fa-circle-check{% elif cat == 'danger' %}fa-circle-xmark{% elif cat == 'warning' %}fa-triangle-exclamation{% else %}fa-circle-info{% endif %} me-2"></i>
+          {{ msg }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+  </div>
+
+  <!-- page content -->
+  <main class="page-content">
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+<!-- Sidebar overlay jese  mobile mei bhi ui same hi ayye-->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<!-- Bootstrap 5 JS ki templates ke liye  -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

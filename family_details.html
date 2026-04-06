@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block title %}{{ member.name }} Details{% endblock %}
+{% block page_title %}{{ member.name }}{% endblock %}
+{% block page_sub %}{{ member.relationship }} · Last checkup: {{ member.last_checkup.strftime('%d %b %Y') if member.last_checkup else 'Not recorded' }}{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <!-- Profile Card -->
+  <div class="col-12 col-lg-4">
+    <div class="hm-card p-4 text-center mb-3">
+      <div class="member-avatar mx-auto mb-3"
+           style="width:72px;height:72px;font-size:24px;background:var(--blue)">
+        {{ member.name[:2].upper() }}
+      </div>
+      <h5 class="fw-800 mb-1">{{ member.name }}</h5>
+      <p class="text-muted mb-2" style="font-size:13px">{{ member.relationship }}</p>
+      <span class="status-badge status-{{ member.health_status | lower }} mb-3 d-inline-block">
+        {{ member.health_status }}
+      </span>
+
+      <div class="divider"></div>
+      <div class="text-start">
+        {% if member.dob %}
+        <div class="d-flex justify-content-between py-2" style="border-bottom:1px solid var(--border)">
+          <span style="font-size:13px;color:var(--text-light)">Age</span>
+          <span style="font-size:13px;font-weight:600">{{ (2025 - member.dob.year) }} years</span>
+        </div>
+        {% endif %}
+        {% if member.blood_group %}
+        <div class="d-flex justify-content-between py-2" style="border-bottom:1px solid var(--border)">
+          <span style="font-size:13px;color:var(--text-light)">Blood Group</span>
+          <span class="badge" style="background:var(--red-light);color:var(--red);font-weight:700">{{ member.blood_group }}</span>
+        </div>
+        {% endif %}
+        {% if member.height_cm %}
+        <div class="d-flex justify-content-between py-2" style="border-bottom:1px solid var(--border)">
+          <span style="font-size:13px;color:var(--text-light)">Height</span>
+          <span style="font-size:13px;font-weight:600">{{ member.height_cm }} cm</span>
+        </div>
+        {% endif %}
+        {% if member.weight_kg %}
+        <div class="d-flex justify-content-between py-2">
+          <span style="font-size:13px;color:var(--text-light)">Weight</span>
+          <span style="font-size:13px;font-weight:600">{{ member.weight_kg }} kg</span>
+        </div>
+        {% endif %}
+      </div>
+
+      {% if member.conditions %}
+      <div class="divider"></div>
+      <p class="form-label text-start">Known Conditions</p>
+      <div class="d-flex flex-wrap gap-1">
+        {% for c in member.conditions.split(',') %}
+        <span class="badge rounded-pill" style="background:var(--red-light);color:var(--red);font-weight:500;font-size:12px">{{ c.strip() }}</span>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div class="divider"></div>
+      <div class="d-flex gap-2">
+        <a href="{{ url_for('family_edit', mid=member.id) }}" class="btn btn-outline-primary flex-grow-1">
+          <i class="fa-regular fa-pen-to-square me-1"></i>Edit
+        </a>
+        <a href="{{ url_for('family') }}" class="btn btn-outline-secondary flex-grow-1">
+          <i class="fa-solid fa-arrow-left me-1"></i>Back
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vitals + Charts -->
+  <div class="col-12 col-lg-8">
+    <!-- Current Vitals -->
+    <div class="row g-3 mb-3">
+      <div class="col-6 col-md-3">
+        <div class="stat-card" style="--accent-color:var(--red)">
+          <div class="stat-icon" style="background:var(--red-light);color:var(--red)"><i class="fa-solid fa-heart-pulse"></i></div>
+          <div class="stat-body">
+            <div class="stat-value" style="color:var(--red)">{{ member.heart_rate }}</div>
+            <div class="stat-label">Heart Rate</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-card" style="--accent-color:var(--blue)">
+          <div class="stat-icon" style="background:var(--blue-light);color:var(--blue)"><i class="fa-solid fa-droplet"></i></div>
+          <div class="stat-body">
+            <div class="stat-value" style="color:var(--blue);font-size:18px">{{ member.blood_pressure }}</div>
+            <div class="stat-label">Blood Pressure</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-card" style="--accent-color:var(--green)">
+          <div class="stat-icon" style="background:var(--green-light);color:var(--green)"><i class="fa-solid fa-lungs"></i></div>
+          <div class="stat-body">
+            <div class="stat-value" style="color:var(--green)">{{ member.spo2 }}%</div>
+            <div class="stat-label">SpO₂</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-card" style="--accent-color:var(--amber)">
+          <div class="stat-icon" style="background:var(--amber-light);color:var(--amber)"><i class="fa-solid fa-temperature-half"></i></div>
+          <div class="stat-body">
+            <div class="stat-value" style="color:var(--amber)">{{ member.temperature }}°</div>
+            <div class="stat-label">Temperature</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Trend Chart -->
+    <div class="hm-card mb-3">
+      <div class="card-header-custom">
+        <span class="card-title-sm"><i class="fa-solid fa-chart-area me-2 text-blue"></i>Vitals Trend (Last 3 Weeks)</span>
+      </div>
+      <div class="p-3 chart-container" style="height:220px">
+        <canvas id="memberChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Reports -->
+    {% if reports %}
+    <div class="hm-card">
+      <div class="card-header-custom">
+        <span class="card-title-sm"><i class="fa-solid fa-file-medical me-2 text-blue"></i>Medical Reports</span>
+        <span class="badge" style="background:var(--blue-light);color:var(--blue)">{{ reports|length }}</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table reports-table mb-0">
+          <thead><tr><th>Type</th><th>Date</th><th>AI Summary</th><th>Download</th></tr></thead>
+          <tbody>
+            {% for r in reports %}
+            <tr>
+              <td><span class="fw-600">{{ r.report_type }}</span></td>
+              <td>{{ r.uploaded_at.strftime('%d %b %Y') if r.uploaded_at else '' }}</td>
+              <td style="max-width:260px">
+                <small class="text-muted" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">
+                  {{ r.ai_summary or '—' }}
+                </small>
+              </td>
+              <td>
+                <a href="{{ url_for('reports_download', rid=r.id) }}" class="btn btn-sm btn-outline-primary" style="font-size:12px;padding:4px 10px">
+                  <i class="fa-solid fa-download me-1"></i>Download
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const ctx = document.getElementById('memberChart').getContext('2d');
+new Chart(ctx, {
+  type: 'line',
+  data: {
+    labels: {{ log_labels | safe }},
+    datasets: [
+      {
+        label: 'Heart Rate (bpm)',
+        data: {{ hr_hist | safe }},
+        borderColor: '#ef4444', backgroundColor: 'rgba(239,68,68,.08)',
+        tension: .45, fill: true, pointRadius: 4, borderWidth: 2.5
+      },
+      {
+        label: 'Systolic BP',
+        data: {{ bp_hist | safe }},
+        borderColor: '#1558b0', backgroundColor: 'rgba(21,88,176,.07)',
+        tension: .45, fill: true, pointRadius: 4, borderWidth: 2.5
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { labels: { font: { size: 12 } } } },
+    scales: {
+      x: { grid: { color: '#f1f5f9' }, ticks: { font: { size: 11 }, color: '#94a3b8' } },
+      y: { grid: { color: '#f1f5f9' }, ticks: { font: { size: 11 }, color: '#94a3b8' } }
+    }
+  }
+});
+</script>
+{% endblock %}

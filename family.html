@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}Family{% endblock %}
+{% block page_title %}Family Members{% endblock %}
+{% block page_sub %}Manage and monitor all family health profiles{% endblock %}
+
+{% block content %}
+<!-- Header actions -->
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+  <div>
+    <p class="text-muted mb-0" style="font-size:13.5px">
+      <i class="fa-solid fa-users me-1"></i>{{ members|length }} member{{ 's' if members|length != 1 else '' }} tracked
+    </p>
+  </div>
+  <a href="{{ url_for('family_add') }}" class="btn btn-primary">
+    <i class="fa-solid fa-user-plus me-2"></i>Add Family Member
+  </a>
+</div>
+
+<!-- Member Cards Grid -->
+{% if members %}
+<div class="row g-3">
+  {% set colors = ['#1558b0','#10b981','#f59e0b','#ef4444','#8b5cf6','#06b6d4','#ec4899'] %}
+  {% for m in members %}
+  <div class="col-12 col-md-6 col-xl-4">
+    <div class="member-card">
+      <div class="member-card-header">
+        <div class="member-avatar" style="background:{{ colors[loop.index0 % colors|length] }}">
+          {{ m.name[:2].upper() }}
+        </div>
+        <div class="flex-grow-1">
+          <div class="member-name">{{ m.name }}</div>
+          <div class="member-rel">{{ m.relationship }}
+            {% if m.dob %}· {{ ((now.date() if now else namespace(date=__import__('datetime').date.today())).year - m.dob.year) if m.dob else '' }} yrs{% endif %}
+          </div>
+          <div class="mt-1">
+            <span class="status-badge status-{{ m.health_status | lower }}">
+              <i class="fa-solid fa-circle" style="font-size:6px"></i>
+              {{ m.health_status }}
+            </span>
+          </div>
+        </div>
+        <div class="dropdown">
+          <button class="btn btn-sm" data-bs-toggle="dropdown" style="background:none;border:none;color:var(--text-light);padding:4px 8px">
+            <i class="fa-solid fa-ellipsis-v"></i>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end shadow-sm" style="border-radius:10px;font-size:13.5px">
+            <li><a class="dropdown-item" href="{{ url_for('family_details', mid=m.id) }}"><i class="fa-regular fa-eye me-2"></i>View Details</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('family_edit', mid=m.id) }}"><i class="fa-regular fa-pen-to-square me-2"></i>Edit</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <form action="{{ url_for('family_delete', mid=m.id) }}" method="post" onsubmit="return confirm('Remove {{ m.name }}?')">
+                <button class="dropdown-item text-danger" type="submit">
+                  <i class="fa-regular fa-trash-can me-2"></i>Remove
+                </button>
+              </form>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Vitals Grid -->
+      <div class="vitals-grid">
+        <div class="vital-cell">
+          <span class="vital-value" style="color:var(--red)">
+            <i class="fa-solid fa-heart vital-icon" style="color:var(--red)"></i>{{ m.heart_rate }}
+          </span>
+          <span class="vital-label">Heart Rate (bpm)</span>
+        </div>
+        <div class="vital-cell">
+          <span class="vital-value" style="color:var(--blue)">{{ m.blood_pressure }}</span>
+          <span class="vital-label">Blood Pressure</span>
+        </div>
+        <div class="vital-cell">
+          <span class="vital-value" style="color:{{ 'var(--green)' if m.spo2 >= 97 else 'var(--amber)' }}">
+            {{ m.spo2 }}%
+          </span>
+          <span class="vital-label">SpO₂</span>
+        </div>
+        <div class="vital-cell">
+          <span class="vital-value" style="color:var(--amber)">{{ m.temperature }}°F</span>
+          <span class="vital-label">Temperature</span>
+        </div>
+      </div>
+
+      <!-- Footer info -->
+      <div class="px-4 py-3 d-flex justify-content-between align-items-center">
+        <div>
+          {% if m.conditions %}
+          <span class="badge rounded-pill" style="background:var(--red-light);color:var(--red);font-size:11px;font-weight:500">
+            <i class="fa-solid fa-notes-medical me-1"></i>
+            {{ m.conditions.split(',')[0].strip() }}{% if ',' in (m.conditions or '') %}…{% endif %}
+          </span>
+          {% else %}
+          <span class="badge rounded-pill" style="background:var(--green-light);color:var(--green);font-size:11px">
+            <i class="fa-solid fa-shield-heart me-1"></i>No conditions
+          </span>
+          {% endif %}
+        </div>
+        <a href="{{ url_for('family_details', mid=m.id) }}" class="btn btn-sm btn-outline-primary">
+          View Details <i class="fa-solid fa-arrow-right ms-1" style="font-size:11px"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-5">
+  <div style="width:80px;height:80px;background:var(--blue-light);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
+    <i class="fa-solid fa-people-roof fa-2x text-blue"></i>
+  </div>
+  <h5 class="fw-700">No family members yet</h5>
+  <p class="text-muted mb-3">Add your family members to start monitoring their health.</p>
+  <a href="{{ url_for('family_add') }}" class="btn btn-primary">
+    <i class="fa-solid fa-plus me-2"></i>Add First Member
+  </a>
+</div>
+{% endif %}
+{% endblock %}

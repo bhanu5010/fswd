@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+{% block title %}Profile{% endblock %}
+{% block page_title %}My Profile{% endblock %}
+{% block page_sub %}Manage your account information and settings{% endblock %}
+
+{% block content %}
+<!-- Profile Hero -->
+<div class="profile-hero mb-4">
+  <div class="profile-avatar-lg">
+    {{ (user.name[:2].upper()) if user and user.name else 'AS' }}
+  </div>
+  <div class="profile-hero-info">
+    <div class="profile-hero-name">{{ user.name if user else 'Bhanu Chaudhary' }}</div>
+    <div class="profile-hero-sub">
+      <i class="fa-solid fa-envelope me-1"></i>{{ user.email if user else '—' }}
+      {% if user and user.phone %}
+      <span class="mx-2">·</span>
+      <i class="fa-solid fa-phone me-1"></i>{{ user.phone }}
+      {% endif %}
+    </div>
+    {% if user and user.blood_group %}
+    <div class="mt-2">
+      <span style="background:rgba(255,255,255,.2);padding:5px 12px;border-radius:99px;font-size:13px;font-weight:600">
+        <i class="fa-solid fa-droplet me-1"></i>Blood Group: {{ user.blood_group }}
+      </span>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- Edit Profile Form -->
+  <div class="col-12 col-lg-8">
+    <div class="hm-card mb-3">
+      <div class="card-header-custom">
+        <span class="card-title-sm"><i class="fa-solid fa-user-pen me-2 text-blue"></i>Personal Information</span>
+      </div>
+      <form method="POST" action="{{ url_for('profile') }}" class="p-4">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">Full Name</label>
+            <input type="text" name="name" class="form-control" value="{{ user.name if user else '' }}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Phone Number</label>
+            <input type="text" name="phone" class="form-control" value="{{ user.phone if user else '' }}" placeholder="+91 00000 00000">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Date of Birth</label>
+            <input type="date" name="dob" class="form-control"
+                   value="{{ user.dob.strftime('%Y-%m-%d') if user and user.dob else '' }}">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Blood Group</label>
+            <select name="blood_group" class="form-select">
+              <option value="">Select…</option>
+              {% for bg in ['A+','A-','B+','B-','AB+','AB-','O+','O-'] %}
+              <option {{ 'selected' if user and user.blood_group == bg else '' }}>{{ bg }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label">Height (cm)</label>
+            <input type="number" step="0.1" name="height_cm" class="form-control" placeholder="175"
+                   value="{{ user.height_cm if user else '' }}">
+          </div>
+          <div class="col-md-2">
+            <label class="form-label">Weight (kg)</label>
+            <input type="number" step="0.1" name="weight_kg" class="form-control" placeholder="70"
+                   value="{{ user.weight_kg if user else '' }}">
+          </div>
+          <div class="col-12">
+            <label class="form-label">Address</label>
+            <textarea name="address" class="form-control" rows="2" placeholder="Your address…">{{ user.address if user else '' }}</textarea>
+          </div>
+        </div>
+        <div class="mt-4">
+          <button type="submit" class="btn btn-primary px-4">
+            <i class="fa-solid fa-floppy-disk me-2"></i>Save Changes
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Emergency Contacts -->
+    <div class="hm-card">
+      <div class="card-header-custom">
+        <span class="card-title-sm"><i class="fa-solid fa-phone-volume me-2 text-blue"></i>Emergency Contacts</span>
+        <span class="badge" style="background:var(--red-light);color:var(--red)">
+          <i class="fa-solid fa-triangle-exclamation me-1"></i>SOS
+        </span>
+      </div>
+      <div class="p-3">
+        {% if contacts %}
+        <div class="row g-3">
+          {% for c in contacts %}
+          <div class="col-12 col-md-6">
+            <div style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px;border-left:4px solid var(--red)">
+              <div class="d-flex align-items-center gap-3">
+                <div style="width:42px;height:42px;background:var(--red-light);border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--red);flex-shrink:0">
+                  <i class="fa-solid fa-{{ 'user-doctor' if 'Doctor' in c.relationship or 'Hospital' in (c.name or '') else 'person' }}"></i>
+                </div>
+                <div>
+                  <div class="fw-700" style="font-size:14px">{{ c.name }}</div>
+                  <div style="font-size:12.5px;color:var(--text-light)">{{ c.relationship }}</div>
+                  <div style="font-size:13.5px;color:var(--blue);font-weight:600">
+                    <i class="fa-solid fa-phone me-1" style="font-size:11px"></i>{{ c.phone }}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-muted text-center py-3 mb-0" style="font-size:13px">No emergency contacts added.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column: Stats + Settings -->
+  <div class="col-12 col-lg-4">
+
+    <!-- Quick Stats -->
+    <div class="hm-card mb-3">
+      <div class="card-header-custom">
+        <span class="card-title-sm"><i class="fa-solid fa-chart-simple me-2 text-blue"></i>Account Summary</span>
+      </div>
+      <div class="p-3">
+        {% if user %}
+        <div class="d-flex justify-content-between align-items-center py-2" style="border-bottom:1px solid var(--border)">
+          <span class="text-muted" style="font-size:13px">Member Since</span>
+          <span class="fw-600" style="font-size:13px">{{ user.created_at.strftime('%b %Y') if user.created_at else '—' }}</span>
+        </div>
+        {% endif %}
+        <div class="d-flex justify-content-between align-items-center py-2" style="border-bottom:1px solid var(--border)">
+          <span class="text-muted" style="font-size:13px">Family Members</span>
+          <span class="fw-600 text-blue" style="font-size:13px">5</span>
+        </div>
+        <div class="d-flex justify-content-between align-items-center py-2" style="border-bottom:1px solid var(--border)">
+          <span class="text-muted" style="font-size:13px">Reports Uploaded</span>
+          <span class="fw-600 text-blue" style="font-size:13px">4</span>
+        </div>
+        <div class="d-flex justify-content-between align-items-center py-2">
+          <span class="text-muted" style="font-size:13px">Emergency Contacts</span>
+          <span class="fw-600 text-blue" style="font-size:13px">{{ contacts | length }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notification Settings -->
+    <div class="hm-card mb-3">
+      <div class="card-header-custom">
+        <span class="card-title-sm"><i class="fa-solid fa-sliders me-2 text-blue"></i>Notification Settings</span>
+      </div>
+      <div class="p-3">
+        {% for label, checked in [
+          ('Health Alerts', True),
+          ('Report Uploads', True),
+          ('Weekly Summary', True),
+          ('Medication Reminders', False),
+          ('Appointment Reminders', True)
+        ] %}
+        <div class="d-flex justify-content-between align-items-center py-2"
+             style="{{ 'border-bottom:1px solid var(--border)' if not loop.last else '' }}">
+          <span style="font-size:13.5px">{{ label }}</span>
+          <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" {{ 'checked' if checked else '' }}
+                   style="cursor:pointer">
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Security -->
+    <div class="hm-card">
+      <div class="card-header-custom">
+        <span class="card-title-sm"><i class="fa-solid fa-lock me-2 text-blue"></i>Security</span>
+      </div>
+      <div class="p-3 d-flex flex-column gap-2">
+        <button class="btn btn-outline-secondary w-100 text-start" style="font-size:13.5px">
+          <i class="fa-solid fa-key me-2"></i>Change Password
+        </button>
+        <button class="btn btn-outline-secondary w-100 text-start" style="font-size:13.5px">
+          <i class="fa-solid fa-shield-halved me-2"></i>Two-Factor Auth
+        </button>
+        <button class="btn btn-outline-danger w-100 text-start" style="font-size:13.5px">
+          <i class="fa-solid fa-right-from-bracket me-2"></i>Sign Out
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

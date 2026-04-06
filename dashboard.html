@@ -1,0 +1,388 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_sub %}{{ user.name if user else 'Welcome back' }} — {{ now.strftime('%A, %d %B %Y') if now else 'Today' }}{% endblock %}
+
+{% block content %}
+<!-- ── ai health summary which is now just a replica of the real thing-->
+<div class="row g-3 mb-4">
+  <div class="col-12">
+    <div class="hm-card p-0" style="overflow:hidden;">
+      <div class="d-flex align-items-center gap-0 flex-wrap">
+        <div class="px-4 py-3 flex-grow-1" style="border-right:1px solid var(--border)">
+          <div class="d-flex align-items-center gap-3">
+            <div class="stat-icon" style="background:var(--blue-light);color:var(--blue)">
+              <i class="fa-solid fa-brain"></i>
+            </div>
+            <div>
+              <p class="text-muted mb-0" style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.7px">AI Health Status</p>
+              <h4 class="mb-0 fw-800" style="font-size:22px">
+                <span class="text-{{ summary.color }}">{{ summary.overall }}</span>
+              </h4>
+            </div>
+          </div>
+        </div>
+        <div class="px-4 py-3 d-none d-md-block" style="border-right:1px solid var(--border)">
+          <p class="text-muted mb-1" style="font-size:12px;font-weight:600">Family Score</p>
+          <h4 class="mb-0 fw-800" style="color:var(--blue)">{{ summary.score }}<span style="font-size:14px;color:var(--text-light);font-weight:500">/100</span></h4>
+        </div>
+        <div class="px-4 py-3 d-none d-md-block" style="border-right:1px solid var(--border)">
+          <p class="text-muted mb-1" style="font-size:12px;font-weight:600">Members</p>
+          <h4 class="mb-0 fw-800">{{ summary.total }}</h4>
+        </div>
+        <div class="px-4 py-3 d-none d-lg-block" style="border-right:1px solid var(--border)">
+          <p class="text-muted mb-1" style="font-size:12px;font-weight:600;">Healthy</p>
+          <h4 class="mb-0 fw-800 text-excellent">{{ summary.good }}</h4>
+        </div>
+        <div class="px-4 py-3 d-none d-lg-block">
+          <p class="text-muted mb-1" style="font-size:12px;font-weight:600">Need Attention</p>
+          <h4 class="mb-0 fw-800" style="color:{{ 'var(--red)' if summary.critical > 0 else 'var(--amber)' }}">{{ summary.fair + summary.critical }}</h4>
+        </div>
+        <div class="ms-auto px-4 py-3">
+          <a href="{{ url_for('insights') }}" class="btn btn-primary btn-sm px-3">
+            <i class="fa-solid fa-sparkles me-1"></i>Full AI Report
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- My Daily Vitals(isme suggest hoga ki usko daily kya kya vitals le sakta hia )  -->
+<h6 class="section-title">My Daily Vitals</h6>
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card" style="--accent-color:var(--red)">
+      <div class="stat-icon" style="background:var(--red-light);color:var(--red)">
+        <i class="fa-solid fa-heart-pulse"></i>
+      </div>
+      <div class="stat-body">
+        <div class="stat-value" style="color:var(--red)">{{ daily_vitals.heart_rate }}</div>
+        <div class="stat-label">Heart Rate (bpm)</div>
+        <span class="stat-badge text-success"><i class="fa-solid fa-arrow-down me-1"></i>Normal</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card" style="--accent-color:var(--blue)">
+      <div class="stat-icon" style="background:var(--blue-light);color:var(--blue)">
+        <i class="fa-solid fa-droplet"></i>
+      </div>
+      <div class="stat-body">
+        <div class="stat-value" style="color:var(--blue);font-size:20px">{{ daily_vitals.blood_pressure }}</div>
+        <div class="stat-label">Blood Pressure</div>
+        <span class="stat-badge text-success">Optimal</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card" style="--accent-color:var(--green)">
+      <div class="stat-icon" style="background:var(--green-light);color:var(--green)">
+        <i class="fa-solid fa-lungs"></i>
+      </div>
+      <div class="stat-body">
+        <div class="stat-value" style="color:var(--green)">{{ daily_vitals.spo2 }}%</div>
+        <div class="stat-label">SpO₂ Saturation</div>
+        <span class="stat-badge text-success">Excellent</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card" style="--accent-color:var(--amber)">
+      <div class="stat-icon" style="background:var(--amber-light);color:var(--amber)">
+        <i class="fa-solid fa-temperature-half"></i>
+      </div>
+      <div class="stat-body">
+        <div class="stat-value" style="color:var(--amber)">{{ daily_vitals.temperature }}°F</div>
+        <div class="stat-label">Temperature</div>
+        <span class="stat-badge text-success">Normal</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Main Grid: Charts + Alerts + Quick Actions ye bss abhi ese hi hai random info  -->
+<div class="row g-3 mb-4">
+
+  <!-- Weekly Vitals Chart -->
+  <div class="col-12 col-xl-7">
+    <div class="hm-card h-100">
+      <div class="card-header-custom">
+        <span class="card-title-sm"><i class="fa-solid fa-chart-line me-2 text-blue"></i>7-Day Vitals Trend</span>
+        <div class="d-flex gap-2">
+          <span class="badge rounded-pill" style="background:rgba(239,68,68,.12);color:var(--red);font-size:11.5px">
+            <i class="fa-solid fa-circle me-1" style="font-size:7px"></i>Heart Rate
+          </span>
+          <span class="badge rounded-pill" style="background:var(--blue-light);color:var(--blue);font-size:11.5px">
+            <i class="fa-solid fa-circle me-1" style="font-size:7px"></i>SBP
+          </span>
+          <span class="badge rounded-pill" style="background:var(--green-light);color:var(--green);font-size:11.5px">
+            <i class="fa-solid fa-circle me-1" style="font-size:7px"></i>SpO₂%
+          </span>
+        </div>
+      </div>
+      <div class="p-3 chart-container" style="height:260px">
+        <canvas id="vitalsChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Health Ring + Stats iska jo conecpt hai i mean jo logic hai vo gaya hai main.js mei -->
+  <div class="col-12 col-md-6 col-xl-2">
+    <div class="hm-card h-100 d-flex flex-column align-items-center justify-content-center py-3">
+      <p class="card-title-sm text-center mb-0">Family Health</p>
+      <div class="health-ring-wrapper">
+        <svg class="health-ring-svg" width="110" height="110" viewBox="0 0 110 110">
+          <circle class="ring-bg" cx="55" cy="55" r="50"/>
+          <circle class="ring-val" id="healthRing" cx="55" cy="55" r="50"
+                  data-ring-score="{{ summary.score }}"
+                  style="stroke-dashoffset:314"/>
+          <text x="55" y="62" text-anchor="middle" class="ring-score-text" fill="var(--blue)">{{ summary.score }}</text>
+        </svg>
+        <p class="text-muted mb-0" style="font-size:12px">Overall Score</p>
+      </div>
+      <div class="w-100 px-3">
+        <div class="d-flex justify-content-between mb-1">
+          <small class="text-muted">Healthy</small><small class="fw-700 text-excellent">{{ summary.good }}/{{ summary.total }}</small>
+        </div>
+        <div class="progress mb-2" style="height:6px">
+          <div class="progress-bar bg-success" style="width:{{ (summary.good / summary.total * 100) | round | int if summary.total else 0 }}%"></div>
+        </div>
+        <div class="d-flex justify-content-between mb-1">
+          <small class="text-muted">Attention</small><small class="fw-700" style="color:var(--amber)">{{ summary.fair }}/{{ summary.total }}</small>
+        </div>
+        <div class="progress" style="height:6px">
+          <div class="progress-bar" style="background:var(--amber);width:{{ (summary.fair / summary.total * 100) | round | int if summary.total else 0 }}%"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Alerts Panel -->
+  <div class="col-12 col-md-6 col-xl-3">
+    <div class="hm-card h-100">
+      <div class="card-header-custom">
+        <span class="card-title-sm"><i class="fa-solid fa-bell me-2 text-blue"></i>Health Alerts</span>
+        <span class="badge rounded-pill" style="background:var(--red-light);color:var(--red)">{{ alerts|length }}</span>
+      </div>
+      <div style="max-height:300px;overflow-y:auto">
+        {% for a in alerts %}
+        <div class="alert-item">
+          <div class="alert-dot"
+               style="background:{{ 'var(--red-light)' if a.alert_type=='critical' else ('var(--amber-light)' if a.alert_type=='warning' else 'var(--blue-light)') }};
+                      color:{{ 'var(--red)' if a.alert_type=='critical' else ('var(--amber)' if a.alert_type=='warning' else 'var(--blue)') }}">
+            <i class="fa-solid {{ 'fa-triangle-exclamation' if a.alert_type=='critical' else ('fa-circle-exclamation' if a.alert_type=='warning' else 'fa-circle-info') }}"></i>
+          </div>
+          <div>
+            <p class="alert-msg">{{ a.message }}</p>
+            <span class="alert-time">{{ a.created_at.strftime('%d %b %Y') if a.created_at else 'Recent' }}</span>
+          </div>
+        </div>
+        {% else %}
+        <div class="text-center py-4 text-muted">
+          <i class="fa-solid fa-check-circle fa-2x text-success mb-2 d-block"></i>
+          No active alerts
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Family Quick View + Quick Actions ─────────────────────── -->
+<div class="row g-3">
+
+  <!-- Recent Family Members -->
+  <div class="col-12 col-lg-8">
+    <div class="hm-card">
+      <div class="card-header-custom">
+        <span class="card-title-sm"><i class="fa-solid fa-people-roof me-2 text-blue"></i>Family Overview</span>
+        <a href="{{ url_for('family') }}" class="btn btn-sm btn-outline-primary">View All</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table reports-table mb-0">
+          <thead>
+            <tr>
+              <th>Member</th>
+              <th>Status</th>
+              <th>Heart Rate</th>
+              <th>BP</th>
+              <th>SpO₂</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in members %}
+            <tr>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <div class="member-avatar"
+                       style="width:34px;height:34px;font-size:12px;
+                              background:{{ ['#1558b0','#10b981','#f59e0b','#ef4444','#8b5cf6'][loop.index0 % 5] }}">
+                    {{ m.name[:2].upper() }}
+                  </div>
+                  <div>
+                    <div style="font-weight:600;font-size:13.5px">{{ m.name }}</div>
+                    <div style="font-size:11.5px;color:var(--text-light)">{{ m.relationship }}</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <span class="status-badge status-{{ m.health_status | lower }}">{{ m.health_status }}</span>
+              </td>
+              <td><span style="font-weight:600">{{ m.heart_rate }}</span> <small class="text-muted">bpm</small></td>
+              <td><span style="font-weight:600">{{ m.blood_pressure }}</span></td>
+              <td><span style="font-weight:600;color:{{ 'var(--green)' if m.spo2 >= 97 else 'var(--amber)' }}">{{ m.spo2 }}%</span></td>
+              <td>
+                <a href="{{ url_for('family_details', mid=m.id) }}" class="btn btn-xs btn-outline-primary" style="font-size:12px;padding:3px 10px">Details</a>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-center text-muted py-4">No family members added.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Actions + Recent Reports -->
+  <div class="col-12 col-lg-4">
+    <div class="hm-card mb-3">
+      <div class="card-header-custom">
+        <span class="card-title-sm"><i class="fa-solid fa-bolt me-2 text-blue"></i>Quick Actions</span>
+      </div>
+      <div class="p-3">
+        <div class="row g-2">
+          <div class="col-6">
+            <a href="{{ url_for('reports') }}" class="quick-action">
+              <div class="qa-icon" style="background:var(--blue-light);color:var(--blue)">
+                <i class="fa-solid fa-file-arrow-up"></i>
+              </div>
+              <span class="qa-label">Upload Report</span>
+            </a>
+          </div>
+          <div class="col-6">
+            <a href="{{ url_for('camera') }}" class="quick-action">
+              <div class="qa-icon" style="background:var(--green-light);color:var(--green)">
+                <i class="fa-solid fa-camera"></i>
+              </div>
+              <span class="qa-label">Open Camera</span>
+            </a>
+          </div>
+          <div class="col-6">
+            <a href="{{ url_for('family_add') }}" class="quick-action">
+              <div class="qa-icon" style="background:var(--amber-light);color:var(--amber)">
+                <i class="fa-solid fa-user-plus"></i>
+              </div>
+              <span class="qa-label">Add Member</span>
+            </a>
+          </div>
+          <div class="col-6">
+            <a href="{{ url_for('insights') }}" class="quick-action">
+              <div class="qa-icon" style="background:#f0fdf4;color:var(--green)">
+                <i class="fa-solid fa-brain"></i>
+              </div>
+              <span class="qa-label">AI Insights</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Reports -->
+    <div class="hm-card">
+      <div class="card-header-custom">
+        <span class="card-title-sm"><i class="fa-solid fa-file-medical me-2 text-blue"></i>Recent Reports</span>
+        <a href="{{ url_for('reports') }}" style="font-size:12.5px;color:var(--blue);text-decoration:none;font-weight:600">View All</a>
+      </div>
+      {% for r in recent_reports %}
+      <div class="alert-item">
+        <div class="alert-dot" style="background:var(--blue-light);color:var(--blue)">
+          <i class="fa-solid fa-file-pdf"></i>
+        </div>
+        <div class="flex-grow-1 min-w-0">
+          <p class="alert-msg" style="font-weight:600">{{ r.patient_name }}</p>
+          <span class="alert-time">{{ r.report_type }} · {{ r.uploaded_at.strftime('%d %b %Y') if r.uploaded_at else '' }}</span>
+        </div>
+        <a href="{{ url_for('reports_download', rid=r.id) }}" class="btn btn-xs btn-outline-primary ms-2" style="font-size:11px;padding:3px 8px;white-space:nowrap">
+          <i class="fa-solid fa-download"></i>
+        </a>
+      </div>
+      {% else %}
+      <div class="text-center py-4 text-muted" style="font-size:13px">No recent reports.</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const labels  = {{ chart_labels | safe }};
+const hrData  = {{ hr_data | safe }};
+const bpData  = {{ bp_data | safe }};
+const sp02Data = {{ spo2_data | safe }};
+
+const ctx = document.getElementById('vitalsChart').getContext('2d');
+new Chart(ctx, {
+  type: 'line',
+  data: {
+    labels,
+    datasets: [
+      {
+        label: 'Heart Rate (bpm)',
+        data: hrData,
+        borderColor: '#ef4444',
+        backgroundColor: 'rgba(239,68,68,.08)',
+        tension: .45, fill: true,
+        pointBackgroundColor: '#ef4444',
+        pointRadius: 4, pointHoverRadius: 6,
+        borderWidth: 2.5
+      },
+      {
+        label: 'Systolic BP',
+        data: bpData,
+        borderColor: '#1558b0',
+        backgroundColor: 'rgba(21,88,176,.07)',
+        tension: .45, fill: true,
+        pointBackgroundColor: '#1558b0',
+        pointRadius: 4, pointHoverRadius: 6,
+        borderWidth: 2.5
+      },
+      {
+        label: 'SpO₂ (%)',
+        data: sp02Data,
+        borderColor: '#10b981',
+        backgroundColor: 'rgba(16,185,129,.07)',
+        tension: .45, fill: true,
+        pointBackgroundColor: '#10b981',
+        pointRadius: 4, pointHoverRadius: 6,
+        borderWidth: 2.5
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#fff',
+        titleColor: '#0f172a',
+        bodyColor: '#475569',
+        borderColor: '#e2e8f0',
+        borderWidth: 1,
+        padding: 12,
+        cornerRadius: 10,
+        boxPadding: 4
+      }
+    },
+    scales: {
+      x: { grid: { color: '#f1f5f9' }, ticks: { font: { size: 11.5 }, color: '#94a3b8' } },
+      y: { grid: { color: '#f1f5f9' }, ticks: { font: { size: 11.5 }, color: '#94a3b8' } }
+    }
+  }
+});
+</script>
+{% endblock %}
